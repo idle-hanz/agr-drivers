@@ -59,27 +59,38 @@ function resolveFor(date,duty){if(!duty)return null;if(!/^\d{3}$/.test(duty))ret
  if(best)return{date,duty,type:'Normal',onAt:best.onAt||best.from||'',warn:best.inRange?'':'Outside the duty book dates!',notice:`Duty book ${book.timetable} · ${best.dt}`,times:{sign_on:best.on,length:best.length,sign_off:best.finish+(best.finishAt&&best.finishAt!=='*'?' '+best.finishAt:best.finishAt==='*'?' *':'')},cover:!!best.cover,spare:!!best.spare,note:best.note||'',desc:best.desc||'',card:{pdf:book.pdf,pages:best.pages,pickups:best.pickups,meals:best.meals||[],hl:best.hl}};
  return{date,duty,type:'Normal',notice:'Normal duty book',times:null,card:null}}
 const sat=s=>addD(sunday(s),6);
-function wkOptions(){const cur=sat(today()),sel=$('#wk').value||cur;let o='';for(let k=-8;k<=26;k++){const d=addD(cur,k*7);o+=`<option value="${d}">${k===0?'▶ ':''}Sat ${d.slice(8)}/${d.slice(5,7)}/${d.slice(2,4)}${k===0?' (this week)':''}</option>`}
+function wkOptions(){const cur=sat(today()),sel=$('#wk').value||cur;let o='';for(let k=-8;k<=26;k++){const d=addD(cur,k*7);o+=`<option value="${d}">Sat ${d.slice(8)}/${d.slice(5,7)}/${d.slice(2,4)}</option>`}
  $('#wk').innerHTML=o;if(![...$('#wk').options].some(x=>x.value===sel))$('#wk').insertAdjacentHTML('afterbegin',`<option value="${sel}">w/e Sat ${sel.slice(8)}/${sel.slice(5,7)}/${sel.slice(0,4)}</option>`);$('#wk').value=sel}
-function weekView(){if(!$('#wk').options.length)wkOptions();const e=$('#wk').value,s=addD(e,-6),du=duties(),td=today();$('#wk').classList.toggle('cur',e===sat(td));let h='';
- for(let i=0;i<7;i++){const d=addD(s,i),r=resolve(d),v=du[d]||'',sp=SPECIAL[v];
-  h+=`<div class="day${d===td?' today':''}${sp?' rest':''}" data-day="${d}" role="button" title="Open running card"><span class="chev">›</span><div><b>${DAYS[i]}</b> <span class="muted">${d.slice(8)}/${d.slice(5,7)}</span>${d===td?' <span class="tag eng">Today</span>':''}${(LS.get('changes',{})[d]||{}).seen===false?' <span class="tag chgb">Changed</span>':''}</div><input data-d="${d}" inputmode="numeric" placeholder="Duty" value="${esc(sp?v:v)}">
-  <div>${r?(r.special?`<b class="${v==='RD'?'restday':''}">${r.type}</b>`:`<span class="tag ${r.type==='Engineering'?'eng':''}">${r.type}</span>${r.times?` On <b>${r.times.sign_on}</b> ${esc(r.onAt||'')} · Off ${r.times.sign_off}`:''}${r.warn?` <span class="err">${r.warn}</span>`:''}`):''}</div>
-  ${r&&(r.cover||r.spare||r.covering)?`<div class="covline">${r.covering?`<span class="tag">Covering ${esc(r.covering.duty)}${r.covering.missing?' (no card)':r.covering.whole?' · whole duty':` · ${esc(r.covering.start.train)} ${r.covering.start.time} ${esc(r.covering.start.at)} · ${getOffTxt(r.covering,false)} · ${spareTxt(r.covering,false)}`}</span> <button class="chip covedit" data-d="${d}">Change</button> <button class="chip covclear" data-d="${d}">Clear</button>`:`<button class="chip covedit" data-d="${d}">Covering…</button>`}</div><div class="coved" id="coved-${d}"></div>`:''}<div class="chips">${['RD'].map(c=>`<button class="chip${v===c?' on':''}" data-d="${d}" data-c="${c}">${c==='RD'?'Rest':c==='SPARE'?'Spare':'Leave (AL)'}</button>`).join('')}</div></div>`}
- $('#days').innerHTML=h;
- document.querySelectorAll('#days .day').forEach(row=>row.onclick=e=>{if(e.target.closest('input,button'))return;const d=row.dataset.day;cardFromWeek=d;document.querySelector('nav button[data-t=card]').click()});
- document.querySelectorAll('#days .covclear').forEach(b=>b.onclick=()=>{const c=covers();delete c[b.dataset.d];LS.set('covering',c);weekView()});
- document.querySelectorAll('#days .covedit').forEach(b=>b.onclick=()=>covEditor(b.dataset.d));
- document.querySelectorAll('#days .chip:not(.covedit):not(.covclear)').forEach(b=>b.onclick=()=>{const du=duties();if(du[b.dataset.d]===b.dataset.c)delete du[b.dataset.d];else du[b.dataset.d]=b.dataset.c;LS.set('duties',du);weekView()});
- document.querySelectorAll('#days input').forEach(i=>i.onchange=()=>{const du=duties(),v=normCode(i.value);if(v)du[i.dataset.d]=v;else delete du[i.dataset.d];LS.set('duties',du);weekView()});
+function weekView(){if(!$('#wk').options.length)wkOptions();const e=$('#wk').value,s=addD(e,-6),du=duties(),td=today();$('#wk').classList.toggle('cur',e===sat(td));const wkLab=document.querySelector('label[for=wk]');if(wkLab)wkLab.textContent=e===sat(td)?'This week, ending Saturday':'Week ending (Saturday)';
+ const dayHtml=(i,d,mode)=>{const r=resolve(d),v=du[d]||'',sp=SPECIAL[v],chg=(LS.get('changes',{})[d]||{}).seen===false;
+  const title=`<b>${DAYS[i]}</b> <span class="muted">${d.slice(8)}/${d.slice(5,7)}</span>${d===td?' <span class="tag eng">Today</span>':''}${chg?' <span class="tag chgb">Changed</span>':''}`;
+  const meta=r?(r.special?`<b class="${v==='RD'?'restday':''}">${r.type}</b>`:`<span class="tag ${r.type==='Engineering'?'eng':''}">${r.type}</span>${r.times?` On <b>${r.times.sign_on}</b> ${esc(r.onAt||'')} · Off ${r.times.sign_off}`:''}${r.warn?` <span class="err">${r.warn}</span>`:''}`):'<span class="muted">No duty yet</span>';
+  const cov=r&&(r.cover||r.spare||r.covering)?`<div class="covline">${r.covering?`<span class="tag">Covering ${esc(r.covering.duty)}${r.covering.missing?' (no card)':r.covering.whole?' · whole duty':` · ${esc(r.covering.start.train)} ${r.covering.start.time} ${esc(r.covering.start.at)} · ${getOffTxt(r.covering,false)} · ${spareTxt(r.covering,false)}`}</span> <button type="button" class="chip covedit" data-d="${d}">Change</button> <button type="button" class="chip covclear" data-d="${d}">Clear</button>`:`<button type="button" class="chip covedit" data-d="${d}">Covering…</button>`}</div><div class="coved" id="coved-${d}"></div>`:'';
+  const duty=`<label class="dutylab" for="duty-${d}">Duty</label><input id="duty-${d}" data-d="${d}" inputmode="numeric" placeholder="Duty" value="${esc(sp?v:v)}">`;
+  const rest=`<div class="chips"><button type="button" class="chip${v==='RD'?' on':''}" data-d="${d}" data-c="RD">Rest</button></div>`;
+  if(mode==='today')return `<div class="card todaycard"><div class="daytop"><div class="todaytitle">${title}</div></div><div class="daymeta">${meta}</div>${duty}${rest}${cov}<button type="button" class="b open-card" data-day="${d}">Open card</button></div>`;
+  return `<div class="day${sp?' rest':''}"><div class="daytop"><div>${title}</div><button type="button" class="chev open-card" data-day="${d}" aria-label="Open card">›</button></div>${duty}<div class="daymeta">${meta}</div>${cov}${rest}</div>`;
+ };
+ let todayH='',daysH='';
+ for(let i=0;i<7;i++){const d=addD(s,i);if(d===td)todayH=dayHtml(i,d,'today');else daysH+=dayHtml(i,d,'day')}
+ const box=$('#todayBox');if(box)box.innerHTML=todayH;
+ $('#days').innerHTML=daysH;
+ for(const root of [$('#todayBox'),$('#days')].filter(Boolean)){
+  root.querySelectorAll('.open-card').forEach(b=>b.onclick=()=>{cardFromWeek=b.dataset.day;document.querySelector('nav button[data-t=card]').click()});
+  root.querySelectorAll('.covclear').forEach(b=>b.onclick=()=>{const c=covers();delete c[b.dataset.d];LS.set('covering',c);weekView()});
+  root.querySelectorAll('.covedit').forEach(b=>b.onclick=()=>covEditor(b.dataset.d));
+  root.querySelectorAll('.chip:not(.covedit):not(.covclear)').forEach(b=>b.onclick=()=>{const du=duties();if(du[b.dataset.d]===b.dataset.c)delete du[b.dataset.d];else du[b.dataset.d]=b.dataset.c;LS.set('duties',du);weekView()});
+  root.querySelectorAll('input[data-d]').forEach(i=>i.onchange=()=>{const du=duties(),v=normCode(i.value);if(v)du[i.dataset.d]=v;else delete du[i.dataset.d];LS.set('duties',du);weekView()});
+ }
  fillDays()}
+
 let brk=null; // bracket mode {date,duty,si,ei}
 function brkView(){const d=brk.date,c=resolveFor(d,brk.duty),b=resolveFor(d,duties()[d]),son=b&&b.times&&b.times.sign_on?t2m(b.times.sign_on):null,lim=allowMin();
  const rows=cardRows(c.card);const el=$('#cardInfo');
  const step=brk.si==null?'Tap the row where you <b>take over</b>.':brk.ei==null?'Now tap the row where you <b>finish</b>, or use “To last row”.':'End set to the latest relief you can make before your spare finishes. Tap another row to change it, then Save.';
  el.innerHTML=`<div class="covbox"><p><b>Covering ${esc(brk.duty)}</b> (${c.type}) · spare ${esc(duties()[d])} book-on ${son!=null?m2t(son):'unknown'}${son!=null?` · rows before ${m2t(son+lim)} (book-on + ${lim} min) can't be chosen`:''}</p><p>${step}</p>
  <p><button class="b s" id="brkEnd" ${brk.si==null?'disabled':''}>To last row</button> <button class="b s" id="brkSave" ${brk.si==null?'disabled':''}>Save</button> <button class="b s" id="brkReset">Start again</button> <button class="b s" id="brkCancel">Cancel</button></p></div>`+bracketTable(c.card,brk.si==null?null:{si:brk.si,ei:brk.ei??(brk.si)},{pick:true,son,lim,endRel:(spareWin(d)||{}).endLim});
- el.querySelectorAll('tr.tap').forEach(tr=>tr.onclick=()=>{const i=+tr.dataset.i;if(brk.si==null||brk.ei!=null||i<brk.si){brk.si=i;brk.ei=null;const w=spareWin(d);if(w&&w.endLim!=null){const isEnd=j=>j===rows.length-1||rows[j+1].pi!==rows[j].pi;for(let j=rows.length-1;j>i;j--){const x=w.rel(rows[j].t);if(isEnd(j)&&x<1200&&x<=w.endLim){brk.ei=j;break}}}}else if(i<brk.si){brk.si=i}else brk.ei=i;brkView()});
+ el.querySelectorAll('.tap').forEach(tr=>tr.onclick=()=>{const i=+tr.dataset.i;if(brk.si==null||brk.ei!=null||i<brk.si){brk.si=i;brk.ei=null;const w=spareWin(d);if(w&&w.endLim!=null){const isEnd=j=>j===rows.length-1||rows[j+1].pi!==rows[j].pi;for(let j=rows.length-1;j>i;j--){const x=w.rel(rows[j].t);if(isEnd(j)&&x<1200&&x<=w.endLim){brk.ei=j;break}}}}else if(i<brk.si){brk.si=i}else brk.ei=i;brkView()});
  $('#brkEnd').onclick=()=>{const w=spareWin(d);if(w&&w.endLim!=null&&w.rel(rows[rows.length-1].t)>w.endLim){toast('The duty ends after your spare finishes. Tap the last row you can work.');return}brk.ei=rows.length-1;brkView()};$('#brkReset').onclick=()=>{brk.si=brk.ei=null;brkView()};$('#brkCancel').onclick=()=>{brk=null;cardView()};
  $('#brkSave').onclick=()=>{const all=covers(),s=rows[brk.si],e=brk.ei==null||brk.ei===rows.length-1?null:rows[brk.ei];all[d]={duty:brk.duty,s:{pi:s.pi,k:s.k},e:e?{pi:e.pi,k:e.k}:null};LS.set('covering',all);{const t=LS.get('covTravel',{});delete t[d];LS.set('covTravel',t)}brk=null;toast('Covering saved');cardView()};
  $('#cardPages').innerHTML='';renderPages($('#cardPages'),c.card.pdf,c.card.pages,$('#cardPages').clientWidth||Math.min(innerWidth,800)-24,c.card.hl).catch(()=>{})}
@@ -112,7 +123,7 @@ $('#wkPrev').onclick=()=>{const o=$('#wk');if(o.selectedIndex>0){o.selectedIndex
 $('#wkNow').onclick=()=>{$('#wk').value=sat(today());weekView()};
 function fillDays(){const s=addD($('#wk').value,-6),o=[...Array(7)].map((_,i)=>{const d=addD(s,i);const v=duties()[d];return`<option value="${d}">${d===today()?'▶ ':''}${DAYS[i]} ${d} — ${esc(SPECIAL[v]||v||'no duty')}</option>`}).join('');
 }
-$('#saveWeek').onclick=()=>{const du=duties();document.querySelectorAll('#days input').forEach(i=>{const v=normCode(i.value);if(v)du[i.dataset.d]=v;else delete du[i.dataset.d]});LS.set('duties',du);weekView();$('#wkMsg').textContent='Saved.'};
+$('#saveWeek').onclick=()=>{const du=duties();document.querySelectorAll('#todayBox input[data-d], #days input[data-d]').forEach(i=>{const v=normCode(i.value);if(v)du[i.dataset.d]=v;else delete du[i.dataset.d]});LS.set('duties',du);weekView();$('#wkMsg').textContent='Saved.'};
 $('#rosterBtn')&&($('#rosterBtn').onclick=()=>{const i=$('#fRoster');if(!i)return;i.value='';i.click()});
 $('#fRoster')&&($('#fRoster').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)await fillFromRosterFile(f)});
 $('#wk').onchange=weekView;
@@ -120,15 +131,19 @@ let cardFromWeek=null;
 function todayISO(){const d=NOW();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 // Pick-up table with meal reliefs slotted in time order (times relative to the first pick-up so overnight duties sort right)
 function bracketTable(card,sel,opts={}){const rows=cardRows({pickups:card.allPickups||card.pickups}),ms=card.allMeals||card.meals||[],lim=opts.lim;
- const relS=opts.son!=null?t=>(t2m(t)-opts.son+1440)%1440:null;let h='<table class="brk"><tr><th>Train</th><th>Time</th><th>At</th><th>Direction</th></tr>',lastPi=-1;
+ const relS=opts.son!=null?t=>(t2m(t)-opts.son+1440)%1440:null;let h='<div class="pulist brk">',lastPi=-1;
  rows.forEach((r,i)=>{const early=relS&&(relS(r.t)<lim||relS(r.t)>1200),late=!early&&relS&&opts.endRel!=null&&relS(r.t)>opts.endRel,inB=sel&&i>=sel.si&&i<=(sel.ei??sel.si),edge=sel&&(i===sel.si||i===sel.ei);
-  for(const m of ms)if(r.k===0&&r.pi>0&&lastPi!==r.pi&&t2m(m.from)<=t2m(r.t)&&t2m(m.from)>t2m(rows[i-1].t))h+=`<tr class="meal"><td colspan="4">🍽 Meal relief ${m.from}–${m.to} at ${esc(m.at)}</td></tr>`;
-  h+=`<tr data-i="${i}" class="${r.k===0?'pu ':''}${early?'early ':late?'late ':opts.pick?'tap ':''}${inB?'inb ':sel?'outb ':''}${edge?'edge':''}"><td>${r.k===0||i===sel?.si?esc(r.train):''}</td><td><b>${r.t}</b></td><td>${esc(r.at)}</td><td>${r.k===0&&r.p.rev?'Reverser':esc(r.dir||'')}${opts.tail&&sel&&i===sel.ei?' <span class="tag getoffTag">Get off here</span>':''}</td></tr>`;if(opts.tail&&sel&&i===sel.ei)h+=`<tr class="tail"><td colspan="4">${opts.tail}</td></tr>`;lastPi=r.pi});
- return h+'</table>'}
+  for(const m of ms)if(r.k===0&&r.pi>0&&lastPi!==r.pi&&t2m(m.from)<=t2m(r.t)&&t2m(m.from)>t2m(rows[i-1].t))h+=`<div class="mealrow">Meal relief ${esc(m.from)}–${esc(m.to)} at ${esc(m.at)}</div>`;
+  const dir=r.k===0&&r.p.rev?'Reverser':(r.dir||'');
+  const train=r.k===0||i===sel?.si?esc(r.train):'';
+  h+=`<div data-i="${i}" class="purow${r.k===0?' pu':''}${early?' early':late?' late':''}${opts.pick?' tap':''}${inB?' inb':sel?' outb':''}${edge?' edge':''}"><div class="putop"><span class="putrain">${train}</span><span class="putime">${esc(r.t)}</span></div><div class="puplace">${esc(r.at)}${dir?' · '+esc(dir):''}</div>${opts.tail&&sel&&i===sel.ei?' <span class="tag getoffTag">Get off here</span>':''}</div>`;
+  if(opts.tail&&sel&&i===sel.ei)h+=`<div class="tailrow">${opts.tail}</div>`;
+  lastPi=r.pi});
+ return h+'</div>'}
 function pickTable(c,cov){if(c.bracket)return bracketTable(c,c.bracket,{tail:cov&&!cov.missing?spareTxt(cov):''});const ps=c.allPickups||c.pickups||[],fi=c.fromIdx||0,ms=c.allMeals||c.meals||[],b=ps.length?t2m(ps[0].time)-120:0,rel=t=>(t2m(t)-b+1440)%1440;
- const rows=[...ps.map((p,i)=>({k:rel(p.time),h:`<tr${i<fi?' class="before"':''}><td>${p.train}</td><td><b>${p.time}</b></td><td>${esc(p.at)}</td><td>${p.rev?'Reverser':p.dir}</td><td>${p.kind}</td></tr>`})),
-  ...ms.map(m=>({k:rel(m.from)-0.5,h:`<tr class="meal${fi&&rel(m.from)<rel(ps[fi].time)?' before':''}"><td colspan="5">🍽 Meal relief <b>${m.from}–${m.to}</b> at ${esc(m.at)}</td></tr>`}))].sort((x,y)=>x.k-y.k);
- return'<table><tr><th>Train</th><th>Pick up</th><th>At</th><th>Direction</th><th>Where</th></tr>'+rows.map(r=>r.h).join('')+'</table>'}
+ const rows=[...ps.map((p,i)=>({k:rel(p.time),h:`<div class="purow${i<fi?' before':''}"><div class="putop"><span class="putrain">${esc(p.train)}</span><span class="putime">${esc(p.time)}</span></div><div class="puplace">${esc(p.at)}${p.rev?' · Reverser':p.dir?' · '+esc(p.dir):''}${p.kind?' · '+esc(p.kind):''}</div></div>`})),
+  ...ms.map(m=>({k:rel(m.from)-0.5,h:`<div class="mealrow${fi&&rel(m.from)<rel(ps[fi].time)?' before':''}">Meal relief <b>${esc(m.from)}–${esc(m.to)}</b> at ${esc(m.at)}</div>`}))].sort((x,y)=>x.k-y.k);
+ return '<div class="pulist">'+rows.map(r=>r.h).join('')+'</div>'}
 function mealBanner(card,ps,at,now,cur,working,end,RL){const ms=card.meals||[];for(const m of ms){const f=at(m.from),t=at(m.to);let nx=ps.findIndex(q=>+at(q.time)>=+t);const n=ps[nx];
   const backBy=n?at(n.time):t;if(now>=+f&&now<+backBy){const mins=Math.max(0,Math.ceil((t-now)/60000));
    return`<div class="mealbox"><p class="big">🍽 Meal relief ${m.from}–${m.to} at ${esc(m.at)}</p><p>${now<+t?`Back on in <b>${mins} min</b>`:'Meal over'}${n?`, next train <b>${esc(n.train)}</b> ${n.time} at ${esc(n.at)} (${n.rev?'Reverser':n.dir})`:''}</p></div>`}}
@@ -220,7 +235,7 @@ $('#stn').onchange=trains;
 // Piccadilly depot/relief point codes used on the cards -> TfL station ids. Unknown codes need minutes typed by hand.
 const PLACE_IDS={AGR:'940GZZLUASG',ACT:'940GZZLUACT',HMD:'940GZZLUHSD',CFS:'940GZZLUCKS',NFD:'940GZZLUNFD',SHR:'940GZZLUSHH',RLN:'940GZZLURYL'};
 const hours=()=>LS.get('hours',[]);
-function hoursView(){$('#hTab').innerHTML='<tr><th>Date</th><th>Time</th><th>Station</th><th>Duty</th><th>OT</th><th>Finish</th><th>Driven</th><th>Back on</th><th></th></tr>'+hours().map((h,i)=>`<tr><td>${h.date}</td><td>${esc(h.time||'')}</td><td>${esc(h.station||'')}</td><td>${esc(h.duty)}</td><td>${h.ot}</td><td>${esc(h.finish)}</td><td>${esc(h.driven||'')}</td><td>${esc(h.train)}</td><td><button data-i="${i}" class="dkt b s">Docket</button> <button data-i="${i}" class="del">✕</button></td></tr>`).join('');
+function hoursView(){$('#hTab').innerHTML=hours().map((h,i)=>`<div class="hlog"><div class="hl1">${esc(h.date)} · ${esc(h.time||'—')}</div><div class="hl2">${esc(h.station||'')} · Duty ${esc(h.duty)} · OT ${esc(h.ot)} min</div><div class="hl2">${esc(h.finish)} · Driven ${esc(h.driven||'')} · Back ${esc(h.train||'')}</div><div class="hacts"><button type="button" data-i="${i}" class="dkt b s">Docket</button><button type="button" data-i="${i}" class="del b s">Delete</button></div></div>`).join('')||'<p class="muted">Nothing in the log yet.</p>';
  document.querySelectorAll('.dkt').forEach(b=>b.onclick=()=>docket(+b.dataset.i));
  document.querySelectorAll('.del').forEach(b=>b.onclick=()=>{if(confirm('Delete entry?')){const a=hours();a.splice(+b.dataset.i,1);LS.set('hours',a);hoursView()}})}
 $('#hDate').value=today();$('#hDate').onchange=()=>{$('#hDuty').value=duties()[$('#hDate').value]||'';hoursDefaults()};$('#hDuty').value=duties()[today()]||'';
@@ -286,7 +301,7 @@ const lieOn=()=>false,hoursOn=()=>false,lieMin=()=>lieOn()?(+S.lie||0):0;
 function applySetup(){const hb=document.querySelector('nav button[data-t=hours]');hb.hidden=!hoursOn();if(!hoursOn()&&hb.classList.contains('on'))document.querySelector('nav button[data-t=week]').click();
 }
 function setupCard(){const el=$('#setupW');if(!el)return;if(S.setupDone){el.innerHTML='';return}
- el.innerHTML=`<div class="card setupcard"><b>Welcome to Kitty Cat</b><p>My depot: <select id="suDepot"><option value="">Work it out from my duty book</option><option value="AGR">Arnos Grove</option><option value="CFS">Cockfosters</option></select></p><p>Load the PDFs you've been issued: duty book, notices and running cards.</p><p><button class="b" id="suLoad" type="button">Load PDFs</button> <button class="b s" id="suSave" type="button">Got it</button></p><p class="muted">Press and hold a file, tick the rest, then tap Select (top right). Or pick one zip of all your PDFs.</p><p class="muted">Your files stay on this phone. Load the copies you've been issued.</p></div>`;
+ el.innerHTML=`<div class="card setupcard"><b>Welcome to Kitty Cat</b><p>My depot: <select id="suDepot"><option value="">Work it out from my duty book</option><option value="AGR">Arnos Grove</option><option value="CFS">Cockfosters</option></select></p><p>Load the PDFs you've been issued.</p><p><button class="b" id="suLoad" type="button">Load PDFs</button> <button class="b s" id="suSave" type="button">Got it</button></p><p class="muted">Your files stay on this phone. How to load them is in Settings.</p></div>`;
  const sd=$('#suDepot');sd.value=S.myDepot||'';sd.onchange=()=>{S.myDepot=sd.value;setDepotAllow();LS.set('settings',S);syncDepot()};
  $('#suSave').onclick=()=>{S.setupDone=1;LS.set('settings',S);setupCard()};$('#suLoad').onclick=()=>{const i=$('#fPdf');i.multiple=true;i.value='';i.click()}}
 $('#saveSet').onclick=()=>{const a0=String(S.allow);for(const[i,k]of Object.entries(SF))S[k]=$('#'+i).value.trim();if(String(S.allow)!==a0)S.allowTyped=1;syncDepot();S.setupDone=1;applySetup();setupCard();LS.set('settings',S);$('#setMsg').textContent='Saved.'};
@@ -382,7 +397,7 @@ async function fillFromRosterFile(file){const box=$('#rosterBox');
   showRosterConfirm(row,file.name||'roster PDF');jumpToRosterConfirm()}
  catch(e){if(box){box.hidden=false;box.innerHTML=`<p class="err">Could not read that file: ${esc(e&&e.message||e)}</p><button class="b s" id="rosterCancel">OK</button>`;$('#rosterCancel').onclick=()=>{box.hidden=true;box.innerHTML=''}}}}
 
-const APP_VERSION='agrd-v14';{const v=document.getElementById('appVer');if(v){v.textContent='App version '+APP_VERSION;if(window.caches)caches.keys().then(k=>{v.textContent+=' · offline copy '+(k.filter(x=>/^agrd-v/.test(x)).join(', ')||'none yet')})}}
+const APP_VERSION='agrd-v15';{const v=document.getElementById('appVer');if(v){v.textContent='App version '+APP_VERSION;if(window.caches)caches.keys().then(k=>{v.textContent+=' · offline copy '+(k.filter(x=>/^agrd-v/.test(x)).join(', ')||'none yet')})}}
 if('serviceWorker'in navigator){let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}
 // ---- Swipe between tabs (follows the top menu order) ----
 (function(){const order=[...document.querySelectorAll('nav button')].map(b=>b.dataset.t);let s=null;

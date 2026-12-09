@@ -1,32 +1,180 @@
-<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kitty Cat</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#003688"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body>
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kitty Cat</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#003688">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+<div class="topbar">
 <header>Kitty Cat</header>
-<nav><button data-t="week" class="on">Week</button><button data-t="card">Card &amp; trains</button><button data-t="hours" hidden>Hours</button><button data-t="set">Settings</button></nav>
+<nav>
+<button type="button" data-t="week" class="on">Week</button>
+<button type="button" data-t="card">Card</button>
+<button type="button" data-t="hours" hidden>Hours</button>
+<button type="button" data-t="set">Settings</button>
+</nav>
+</div>
 <main>
-<section id="week" class="on"><div id="setupW"></div><div id="lsW"></div><div id="remW"></div><div id="tmrW"></div><div class="card"><label for="wk">Week ending (Saturday)</label><div class="wkrow"><button class="b s" id="wkPrev" aria-label="Previous week">‹</button><select id="wk"></select><button class="b s" id="wkNext" aria-label="Next week">›</button></div><button class="b s" id="wkNow">This week</button>
-<div id="days"></div><button class="b" id="saveWeek">Save week</button>
-<p style="margin-top:10px"><button class="b s" id="rosterBtn" type="button">Fill week from roster</button>
-<input type="file" id="fRoster" accept="application/pdf,.pdf,image/*" class="vh"></p>
+<section id="week" class="on">
+<div id="setupW"></div>
+<div id="todayBox"></div>
+<div id="lsW"></div>
+<div id="remW"></div>
+<div id="tmrW"></div>
+<div class="card">
+<label for="wk">Week ending (Saturday)</label>
+<div class="wkrow">
+<button class="b s" id="wkPrev" type="button" aria-label="Previous week">‹</button>
+<select id="wk"></select>
+<button class="b s" id="wkNext" type="button" aria-label="Next week">›</button>
+</div>
+<button class="b s" id="wkNow" type="button">This week</button>
+<button class="b s" id="rosterBtn" type="button">Load roster</button>
+<input type="file" id="fRoster" accept="application/pdf,.pdf,image/*" class="vh">
 <div id="rosterBox" class="rosterbox" hidden></div>
-
-<p class="muted" id="wkMsg"></p></div></section>
-<section id="card"><div class="card"><input type="hidden" id="cardDay"><div id="cardHead"></div><div id="cardInfo"></div><details id="browse"><summary>Look up any running card on this phone</summary><label>Notice</label><select id="bNotice"></select><label>Duty</label><select id="bDuty"></select></details></div><div id="cardPages"></div><div id="cardTrains"><h2 class="trainsh">Trains</h2><div id="lineStatus" class="muted"></div><div class="card" id="myTrains"></div><p class="muted">Live TfL data, information only. Your pick-up time is always the booked time on the running card. Updates every 30 s.</p>
-<details class="card" id="allTrains"><summary>All trains · Find a train</summary><label for="ftNum">Find a train (train number)</label><div class="wkrow"><input id="ftNum" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 364"><button class="b" id="ftGo" style="margin:0">Find</button></div><div id="ftOut"></div><hr><label>Station</label><select id="stn"></select><button class="b s" id="refT">Refresh</button><div id="tlist"></div></details></div></section>
-<section id="hours"><div class="card"><button class="b" id="boBtn" style="width:100%;font-size:20px">Arrived at book-off</button><p class="muted">Uses your location once (only while the app is open) and TfL arrivals to pre-fill the form below. Check and edit before saving.</p><div id="boOut"></div></div><div class="card"><label>Date</label><input type="date" id="hDate"><label>Duty</label><input id="hDuty" inputmode="numeric">
-<label>Arrived at book-off (time)</label><input id="hTime" type="time"><label>Book-off station</label><input id="hStation"><label>Overtime (minutes)</label><input id="hOT" type="number" min="0" value="0"><label>Finish point</label><select id="hFin"><option>Book-off travel</option><option>Finished on platform</option></select>
-<label>Train driven</label><input id="hDriven" inputmode="numeric"><label><input type="checkbox" id="hSame" checked style="width:auto"> Same train travelled back on</label><label>Train travelled back on</label><input id="hTrain" inputmode="numeric"><label>Notes</label><input id="hNote">
-<button class="b" id="hAdd">Add to log</button><button class="b s" id="hCsv">Export CSV</button></div><div class="card"><table id="hTab"></table></div></section>
-<section id="set"><div class="card"><b>My files</b>
-<p class="muted">Your files stay on this phone. Load the copies you've been issued.</p>
-<label class="b big loadpdf" for="fPdf">Load PDFs</label><input type="file" id="fPdf" name="pdfs" multiple accept="application/pdf,.pdf,application/zip,application/x-zip-compressed,application/x-zip,multipart/x-zip,application/octet-stream,.zip" class="vh"><p><a class="b s getlatest" href="https://drive.google.com/drive/folders/1e8dY7cb4u_sfKHzMfkWN1jf2PTMb05JE" target="_blank" rel="noopener">Get latest files</a></p><p class="muted">Opens the shared Drive folder. Tap the newest zip, then load it here. If Drive says you need access, tap Request access and Jon will share it with you.</p><p class="packline" id="packLoaded"></p>
-<p class="muted">Press and hold a file, tick the rest, then tap Select (top right). Or pick one zip of all your PDFs.</p>
-<p class="muted">Select any mix of your duty book, notice PDFs (P26xxx) and running card PDFs (RC-P26xxx). The app works out which is which. You can also share a PDF or a zip from WhatsApp, Gmail or Files: in WhatsApp press and hold the file, tap Share, then pick Kitty Cat. Just tapping the zip in WhatsApp won't work, because Android can't open files straight into a web app.</p>
-<div id="csvFallback" hidden><label>Notice CSVs (fallback)</label><input type="file" id="fCsv" multiple><label>Folder (fallback)</label><input type="file" id="fDir" webkitdirectory multiple></div>
-<p class="muted" id="impMsg"></p><div id="changes"></div><p class="muted" id="dataSummary"></p><button class="b s" id="delOld">Delete old files</button> <span class="muted" id="delMsg"></span><br><button class="b s" id="clearData">Clear my data</button><p class="muted" id="appVer"></p><p class="muted">Share › Kitty Cat missing, or shared files not arriving? Remove the app from your home screen and add it again from Chrome. Android only updates the Share list when the app is reinstalled.</p></div><div class="card"><b>Line status</b><p class="muted">The app checks TfL line status when you open it, when you come back to it, and every 3 minutes while it is open on a work day. It cannot check when the app is closed: phones stop web apps running in the background, so don't rely on notifications to wake you.</p><button class="b s" id="lsNotif">Turn on line status notifications</button><p class="muted" id="lsNotifMsg"></p></div><div class="card">
-<label for="sStaff">My staff number (stays on this phone)</label><input id="sStaff" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="7 or 8 digits"><p class="muted">Your staff number (7 or 8 digits, leading 0 optional). Used only to find your own row on a Weekly Display Sheet. Names are never stored.</p>
-<label>Spare covering: arrival margin before a takeover (minutes)</label><input id="sMargin" type="number">
-<label>My depot</label><select id="sDepot"><option value="">Work it out from my duty book</option><option value="AGR">Arnos Grove</option><option value="CFS">Cockfosters</option></select><p class="muted" id="depNow"></p><label>Spare covering: walk / book-on allowance after book-on (minutes)</label><input id="sAllow" type="number"><label>Spare covering: book-off allowance before spare finish (minutes)</label><input id="sBoAllow" type="number">
-<button class="b s" id="geoTest">Test location</button><pre id="geoTestOut" class="muted" style="white-space:pre-wrap"></pre>
-
-<button class="b" id="saveSet">Save settings</button><p class="muted" id="setMsg"></p></div></section>
-</main><script type="module" src="app.js"></script></body></html>
+<p class="muted" id="wkMsg"></p>
+<div id="days"></div>
+<button class="b s" id="saveWeek" type="button">Save week</button>
+</div>
+</section>
+<section id="card">
+<div class="card">
+<input type="hidden" id="cardDay">
+<div id="cardHead"></div>
+<div id="cardInfo"></div>
+<details id="browse">
+<summary>Look up a card</summary>
+<label for="bNotice">Notice</label>
+<select id="bNotice"></select>
+<label for="bDuty">Duty</label>
+<select id="bDuty"></select>
+</details>
+</div>
+<div id="cardTrains">
+<h2 class="trainsh">Trains</h2>
+<div id="lineStatus" class="muted"></div>
+<div class="card" id="myTrains"></div>
+<p class="muted">Live TfL data, information only. Your pick-up time is always the booked time on the running card. Updates every 30 s.</p>
+<details class="card" id="allTrains">
+<summary>Find a train</summary>
+<label for="ftNum">Train number</label>
+<div class="wkrow">
+<input id="ftNum" inputmode="numeric" pattern="[0-9]*" placeholder="Train number">
+<button class="b" id="ftGo" type="button">Find</button>
+</div>
+<div id="ftOut"></div>
+<hr>
+<label for="stn">Station</label>
+<select id="stn"></select>
+<button class="b s" id="refT" type="button">Refresh</button>
+<div id="tlist"></div>
+</details>
+</div>
+<div id="cardPages"></div>
+</section>
+<section id="hours">
+<div class="card">
+<button class="b" id="boBtn" type="button">Arrived at book-off</button>
+<p class="muted">Uses your location once (only while the app is open) and TfL arrivals to pre-fill the form below. Check and edit before saving.</p>
+<div id="boOut"></div>
+</div>
+<div class="card">
+<label for="hDate">Date</label>
+<input type="date" id="hDate">
+<label for="hDuty">Duty</label>
+<input id="hDuty" inputmode="numeric">
+<label for="hTime">Arrived at book-off (time)</label>
+<input id="hTime" type="time">
+<label for="hStation">Book-off station</label>
+<input id="hStation">
+<label for="hOT">Overtime (minutes)</label>
+<input id="hOT" type="number" min="0" value="0">
+<label for="hFin">Finish point</label>
+<select id="hFin">
+<option>Book-off travel</option>
+<option>Finished on platform</option>
+</select>
+<label for="hDriven">Train driven</label>
+<input id="hDriven" inputmode="numeric">
+<label class="checkrow"><input type="checkbox" id="hSame" checked> Same train back</label>
+<label for="hTrain">Train travelled back on</label>
+<input id="hTrain" inputmode="numeric">
+<label for="hNote">Notes</label>
+<input id="hNote">
+<button class="b" id="hAdd" type="button">Add to log</button>
+<button class="b s" id="hCsv" type="button">Export CSV</button>
+</div>
+<div class="card">
+<div id="hTab"></div>
+</div>
+</section>
+<section id="set">
+<div class="card">
+<b>My files</b>
+<p class="muted">Your files stay on this phone.</p>
+<label class="b loadpdf" for="fPdf">Load PDFs</label>
+<input type="file" id="fPdf" name="pdfs" multiple accept="application/pdf,.pdf,application/zip,application/x-zip-compressed,application/x-zip,multipart/x-zip,application/octet-stream,.zip" class="vh">
+<a class="b s getlatest" href="https://drive.google.com/drive/folders/1e8dY7cb4u_sfKHzMfkWN1jf2PTMb05JE" target="_blank" rel="noopener">Get latest files</a>
+<p class="packline" id="packLoaded"></p>
+<p class="muted" id="impMsg"></p>
+<div id="changes"></div>
+<p class="muted" id="dataSummary"></p>
+<details class="help">
+<summary>How to load files</summary>
+<p class="muted">Get latest files opens the shared Drive folder. Tap the newest zip, then Load PDFs. If Drive says you need access, tap Request access and Jon will share it with you.</p>
+<p class="muted">Press and hold a file, tick the rest, then tap Select. Or pick one zip of all your PDFs.</p>
+<p class="muted">Select any mix of your duty book, notice PDFs and running card PDFs. The app works out which is which.</p>
+<p class="muted">You can also share a PDF or a zip from WhatsApp, Gmail or Files. Press and hold the file, tap Share, then pick Kitty Cat. Tapping the zip in WhatsApp will not open it here.</p>
+<p class="muted">Share › Kitty Cat missing, or shared files not arriving? Remove the app from your home screen and add it again from Chrome. Android only updates the Share list when the app is reinstalled.</p>
+</details>
+<div id="csvFallback" hidden>
+<label class="b s" for="fCsv">Load notice CSVs</label>
+<input type="file" id="fCsv" multiple class="vh">
+<label class="b s" for="fDir">Load a folder</label>
+<input type="file" id="fDir" webkitdirectory multiple class="vh">
+</div>
+<button class="b s" id="delOld" type="button">Delete old files</button>
+<span class="muted" id="delMsg"></span>
+<button class="b s" id="clearData" type="button">Clear my data</button>
+<p class="muted" id="appVer"></p>
+</div>
+<div class="card">
+<b>Line status</b>
+<p class="muted">The app checks TfL line status when you open it, when you come back to it, and every 3 minutes while it is open on a work day. It cannot check when the app is closed: phones stop web apps running in the background, so don't rely on notifications to wake you.</p>
+<button class="b s" id="lsNotif" type="button">Turn on line status notifications</button>
+<p class="muted" id="lsNotifMsg"></p>
+</div>
+<div class="card">
+<label for="sStaff">My staff number (stays on this phone)</label>
+<input id="sStaff" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="7 or 8 digits">
+<p class="muted">Your staff number (7 or 8 digits, leading 0 optional). Used only to find your own row on a Weekly Display Sheet. Names are never stored.</p>
+<label for="sMargin">Spare covering: arrival margin before a takeover (minutes)</label>
+<input id="sMargin" type="number">
+<label for="sDepot">My depot</label>
+<select id="sDepot">
+<option value="">Work it out from my duty book</option>
+<option value="AGR">Arnos Grove</option>
+<option value="CFS">Cockfosters</option>
+</select>
+<p class="muted" id="depNow"></p>
+<label for="sAllow">Spare covering: walk / book-on allowance after book-on (minutes)</label>
+<input id="sAllow" type="number">
+<label for="sBoAllow">Spare covering: book-off allowance before spare finish (minutes)</label>
+<input id="sBoAllow" type="number">
+<button class="b s" id="geoTest" type="button">Test location</button>
+<pre id="geoTestOut" class="muted" style="white-space:pre-wrap"></pre>
+<button class="b" id="saveSet" type="button">Save settings</button>
+<p class="muted" id="setMsg"></p>
+</div>
+</section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
